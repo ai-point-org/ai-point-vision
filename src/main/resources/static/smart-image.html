@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Point Vision | 智能图片识别</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="./css/bootstrap.min.css" rel="stylesheet">
+    <link href="./css/brand.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title text-center">智能图片识别</h3>
+                    <p class="text-center text-muted mb-0">上传图片进行智能识别和分析</p>
+                </div>
+                <div class="card-body">
+                    <form id="imageForm" enctype="multipart/form-data">
+                        <!-- 图片上传组件 -->
+                        <div class="mb-3">
+                            <label for="imageInput" class="form-label">选择图片</label>
+                            <input type="file" class="form-control" id="imageInput" 
+                                   accept=".jpg,.jpeg,.png,.gif,.bmp,.webp" required>
+                            <div class="form-text">支持 JPG、JPEG、PNG、BMP格式，文件大小不超过10MB</div>
+                        </div>
+
+                        <!-- 图片预览区域 -->
+                        <div class="mb-3" id="imagePreview" style="display: none;">
+                            <label class="form-label">图片预览</label>
+                            <div class="text-center">
+                                <img id="previewImg" class="img-fluid rounded" style="max-height: 300px;" alt="图片预览">
+                            </div>
+                        </div>
+
+                        <!-- 识别选项 -->
+                        <div class="mb-3" style="display: none;">
+                            <label class="form-label">识别类型</label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="ocrCheck" checked disabled>
+                                        <label class="form-check-label" for="ocrCheck">
+                                            文字识别 (OCR)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="objectCheck" checked disabled>
+                                        <label class="form-check-label" for="objectCheck">
+                                            物体识别
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 自定义问题输入框 -->
+                        <div class="mb-3">
+                            <label for="customQuery" class="form-label">自定义问题 (可选)</label>
+                            <textarea class="form-control" id="customQuery" rows="3" 
+                                placeholder="例如：这张图片显示了什么？请描述图片内容..."></textarea>
+                            <div class="form-text">您可以对图片提出具体问题</div>
+                        </div>
+
+                        <!-- 按钮组 -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="bi bi-image"></i> 开始识别
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-lg" id="clearBtn">
+                                <i class="bi bi-trash"></i> 清空
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" onclick="goToHome()">
+                                <i class="bi bi-house"></i> 返回首页
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 结果显示区域 -->
+                    <div class="mt-4" id="resultArea" style="display: none;">
+                        <div class="alert alert-success">
+                            <h6>识别结果：</h6>
+                            <div id="resultContent"></div>
+                        </div>
+                    </div>
+
+                    <!-- 加载状态 -->
+                    <div class="mt-4" id="loadingArea" style="display: none;">
+                        <div class="alert alert-info text-center">
+                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            正在识别图片，请稍候...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery -->
+<script src="./js/jquery-3.7.1.min.js"></script>
+
+<!-- Bootstrap JS -->
+<script src="./js/bootstrap.bundle.min.js"></script>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://registry.npmmirror.com/bootstrap-icons/1.10.0/files/font/bootstrap-icons.css">
+
+<script>
+$(document).ready(function() {
+    // 图片文件选择处理
+    $('#imageInput').on('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            // 验证文件大小（10MB限制）
+            if (file.size > 10 * 1024 * 1024) {
+                alert('文件大小不能超过10MB');
+                $(this).val('');
+                $('#imagePreview').hide();
+                return;
+            }
+            
+            // 显示图片预览
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                $('#previewImg').attr('src', e.target.result);
+                $('#imagePreview').show();
+            };
+            reader.readAsDataURL(file);
+        } else {
+            $('#imagePreview').hide();
+        }
+    });
+    
+    // 表单提交处理
+    $('#imageForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const fileInput = $('#imageInput')[0];
+        if (!fileInput.files[0]) {
+            alert('请选择要识别的图片');
+            return;
+        }
+        
+        // 构建FormData
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        
+        // 获取识别选项
+        const recognitionTypes = [];
+        if ($('#ocrCheck').is(':checked')) {
+            recognitionTypes.push('ocr');
+        }
+        if ($('#objectCheck').is(':checked')) {
+            recognitionTypes.push('object');
+        }
+        
+        // 获取自定义问题
+        const customQuery = $('#customQuery').val().trim();
+        
+        // 构建查询参数
+        let query = '';
+        if (recognitionTypes.length > 0) {
+            query += '请对这张图片进行';
+            if (recognitionTypes.includes('ocr')) {
+                query += '文字识别(OCR)';
+            }
+            if (recognitionTypes.includes('object')) {
+                if (query.includes('文字识别')) {
+                    query += '和';
+                }
+                query += '物体识别';
+            }
+            query += '。';
+        }
+        
+        if (customQuery) {
+            if (query) {
+                query += ' 另外，' + customQuery;
+            } else {
+                query = customQuery;
+            }
+        }
+        
+        if (!query) {
+            query = '请识别和描述这张图片的内容。';
+        }
+        
+        // 显示加载状态
+        $('#loadingArea').show();
+        $('#resultArea').hide();
+        
+        // 首先上传文件
+        $.ajax({
+            url: '/difyagent/ai/upload',
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(uploadResponse) {
+                try {
+                    const uploadResult = typeof uploadResponse === 'string' ? JSON.parse(uploadResponse) : uploadResponse;
+                    
+                    if (uploadResult.success && uploadResult.fileId) {
+                        // 文件上传成功，进行图片识别
+                        processImageRecognition([uploadResult.fileId], query);
+                    } else {
+                        $('#loadingArea').hide();
+                        alert('文件上传失败: ' + (uploadResult.error || '未知错误'));
+                    }
+                } catch (e) {
+                    $('#loadingArea').hide();
+                    console.error('解析上传响应失败:', e);
+                    alert('文件上传响应解析失败');
+                }
+            },
+            error: function(xhr, status, error) {
+                $('#loadingArea').hide();
+                console.error('文件上传失败:', error);
+                alert('文件上传失败: ' + error);
+            }
+        });
+    });
+    
+    // 清空按钮
+    $('#clearBtn').on('click', function() {
+        $('#imageInput').val('');
+        $('#imagePreview').hide();
+        $('#customQuery').val('');
+        $('#resultArea').hide();
+        $('#loadingArea').hide();
+        $('#ocrCheck').prop('checked', true).prop('disabled', true);
+        $('#objectCheck').prop('checked', true).prop('disabled', true);
+    });
+});
+
+// 处理图片识别
+function processImageRecognition(fileIds, query) {
+    $.ajax({
+        url: '/difyagent/ai/image-recognition',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            fileIds: fileIds,
+            query: query
+        }),
+        success: function(response) {
+            $('#loadingArea').hide();
+            
+            try {
+                const result = typeof response === 'string' ? JSON.parse(response) : response;
+                
+                if (result.success) {
+                    // 处理返回结果
+                    let processedResult = result.result.replace(/\n/g, '<br>');
+                    $('#resultContent').html(processedResult);
+                    $('#resultArea').show();
+                } else {
+                    alert('图片识别失败: ' + (result.error || '未知错误'));
+                }
+            } catch (e) {
+                console.error('解析识别响应失败:', e);
+                alert('识别响应解析失败');
+            }
+        },
+        error: function(xhr, status, error) {
+            $('#loadingArea').hide();
+            console.error('图片识别失败:', error);
+            alert('图片识别失败: ' + error);
+        }
+    });
+}
+
+// 返回首页函数
+function goToHome() {
+    window.location.href = 'index.html';
+}
+</script>
+<script src="./js/brand.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Point Vision | 智能文件识别</title>
+  
+  <!-- Bootstrap CSS -->
+  <link href="./css/bootstrap.min.css" rel="stylesheet">
+  <link href="./css/brand.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container mt-5">
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title text-center">智能文件识别并校验</h3>
+          </div>
+          <div class="card-body">
+            <form id="uploadForm">
+              <!-- 文件上传组件 -->
+              <div class="mb-3">
+                <label for="fileInput" class="form-label">选择文件</label>
+                <input type="file" class="form-control" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png">
+                <div class="form-text">支持 PDF、Word、Excel</div>
+              </div>
+              
+              <!-- 文本输入框 -->
+              <div class="mb-3">
+                <label for="textInput" class="form-label">文本内容</label>
+                <textarea class="form-control" id="textInput" rows="4" placeholder="系统录入的合同含税金额：1380000.23元">系统录入的合同含税金额：1380000.23元</textarea>
+                <div class="form-text">您也可以直接输入文本内容进行识别</div>
+              </div>
+              
+              <!-- 按钮组 -->
+              <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <button type="submit" class="btn btn-primary btn-lg">
+                  <i class="bi bi-upload"></i> 开始识别
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-lg" id="clearBtn">
+                  <i class="bi bi-trash"></i> 清空
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-lg" onclick="goToHome()">
+                  <i class="bi bi-house"></i> 返回首页
+                </button>
+              </div>
+            </form>
+            
+            <!-- 结果显示区域 -->
+            <div class="mt-4" id="resultArea" style="display: none;">
+              <div class="alert alert-success">
+                <div id="resultContent"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- jQuery -->
+  <script src="./js/jquery-3.7.1.min.js"></script>
+  
+  <!-- Bootstrap JS -->
+  <script src="./js/bootstrap.bundle.min.js"></script>
+  
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://registry.npmmirror.com/bootstrap-icons/1.10.0/files/font/bootstrap-icons.css">
+  <script>
+    // 返回首页函数
+    function goToHome() {
+      window.location.href = 'index.html';
+    }
+  </script>
+  <!-- 自定义JS -->
+  <script src="js/app.js"></script>
+  <script src="./js/brand.js"></script>
+
+</body>
+</html>

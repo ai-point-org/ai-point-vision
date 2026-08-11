@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Point Vision | 智能文生文</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="./css/bootstrap.min.css" rel="stylesheet">
+    <link href="./css/brand.css" rel="stylesheet">
+    <!-- 自定义样式 -->
+    <style>
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        
+        .step {
+            display: flex;
+            align-items: center;
+            margin: 0 10px;
+        }
+        
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #e9ecef;
+            color: #6c757d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        .step.active .step-number {
+            background-color: #0d6efd;
+            color: white;
+        }
+        
+        .step.completed .step-number {
+            background-color: #198754;
+            color: white;
+        }
+        
+        .step-line {
+            width: 50px;
+            height: 2px;
+            background-color: #e9ecef;
+            margin-top: 20px;
+        }
+        
+        .step.completed + .step-line {
+            background-color: #198754;
+        }
+        
+        .step-content {
+            display: none;
+        }
+        
+        .step-content.active {
+            display: block;
+        }
+        
+        .candidate-card {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .candidate-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .candidate-card.selected {
+            border-color: #0d6efd;
+            background-color: #f8f9ff;
+        }
+        
+        .interview-question {
+            background-color: #f8f9fa;
+            border-left: 4px solid #0d6efd;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+    </style>
+</head>
+<body>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title text-center">智能本文生成</h3>
+                    <p class="text-center text-muted mb-0">基于您的文本描述智能生成</p>
+                </div>
+                <div class="card-body">
+                    <!-- 步骤指示器 -->
+                    <div class="step-indicator">
+                        <div class="step active" data-step="1">
+                            <div class="step-number">1</div>
+                            <span>生成JD</span>
+                        </div>
+                        <div class="step-line"></div>
+                        <div class="step" data-step="2">
+                            <div class="step-number">2</div>
+                            <span>检索人才</span>
+                        </div>
+                        <div class="step-line"></div>
+                        <div class="step" data-step="3">
+                            <div class="step-number">3</div>
+                            <span>预约面试</span>
+                        </div>
+                        <div class="step-line"></div>
+                        <div class="step" data-step="4">
+                            <div class="step-number">4</div>
+                            <span>生成面试题</span>
+                        </div>
+                    </div>
+
+                    <!-- 第一步：生成JD -->
+                    <div class="step-content active" id="step1">
+                        <h5 class="mb-3">第一步：生成职位描述 (JD)</h5>
+                        <form id="jdForm">
+                            <div class="mb-3">
+                                <label for="jobRequirement" class="form-label">职位需求描述</label>
+                                <textarea class="form-control" id="jobRequirement" rows="6" required>我需要招聘一名Java开发工程师，要求3-5年工作经验，熟悉Spring Boot、MySQL、Redis等技术栈，负责后端系统开发和维护工作
+                                </textarea>
+                                <div class="form-text">请详细描述职位要求、技能需求、工作内容等信息，AI将根据您的描述生成完整的职位描述</div>
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-magic"></i> 生成职位描述
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- JD 生成结果 -->
+                        <div class="mt-4" id="jdResult" style="display: none;">
+                            <h6>生成的职位描述：</h6>
+                            <div class="border rounded p-3 bg-light">
+                                <div id="jdContent"></div>
+                            </div>
+                            <div class="text-center mt-3">
+                                <button type="button" class="btn btn-success" onclick="nextStep(2)">
+                                    <i class="bi bi-arrow-right"></i> 下一步：检索人才
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 第二步：检索人才 -->
+                    <div class="step-content" id="step2">
+                        <h5 class="mb-3">第二步：检索人才</h5>
+                        <form id="searchForm">
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label for="searchKeywords" class="form-label">搜索关键词</label>
+                                    <input type="text" class="form-control" id="searchKeywords" placeholder="基于JD自动生成搜索关键词">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="candidateCount" class="form-label">候选人数量</label>
+                                    <select class="form-control" id="candidateCount">
+                                        <option value="5">5人</option>
+                                        <option value="10" selected>10人</option>
+                                        <option value="20">20人</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-search"></i> 搜索人才
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- 人才搜索结果 -->
+                        <div class="mt-4" id="searchResult" style="display: none;">
+                            <h6>搜索到的候选人：</h6>
+                            <div id="candidateList"></div>
+                            <div class="text-center mt-3">
+                                <button type="button" class="btn btn-success" onclick="nextStep(3)" id="selectCandidatesBtn" disabled>
+                                    <i class="bi bi-arrow-right"></i> 下一步：预约面试
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 第三步：预约面试 -->
+                    <div class="step-content" id="step3">
+                        <h5 class="mb-3">第三步：预约面试</h5>
+                        <div id="selectedCandidates"></div>
+                        <form id="interviewForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="interviewDate" class="form-label">面试日期</label>
+                                    <input type="date" class="form-control" id="interviewDate" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="interviewTime" class="form-label">面试时间</label>
+                                    <input type="time" class="form-control" id="interviewTime" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="interviewer" class="form-label">面试官</label>
+                                    <input type="text" class="form-control" id="interviewer" placeholder="面试官姓名" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="interviewType" class="form-label">面试方式</label>
+                                    <select class="form-control" id="interviewType">
+                                        <option value="线上">线上面试</option>
+                                        <option value="线下">线下面试</option>
+                                        <option value="电话">电话面试</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="interviewLocation" class="form-label">面试地点/链接</label>
+                                <input type="text" class="form-control" id="interviewLocation" placeholder="面试地点或在线会议链接">
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-calendar-check"></i> 预约面试
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="mt-4" id="interviewScheduled" style="display: none;">
+                            <div class="alert alert-success">
+                                <h6>面试预约成功！</h6>
+                                <div id="interviewDetails"></div>
+                            </div>
+                            <div class="text-center">
+                                <button type="button" class="btn btn-success" onclick="nextStep(4)">
+                                    <i class="bi bi-arrow-right"></i> 下一步：生成面试题
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 第四步：生成面试题 -->
+                    <div class="step-content" id="step4">
+                        <h5 class="mb-3">第四步：生成面试题</h5>
+                        <form id="questionsForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="questionType" class="form-label">面试题类型</label>
+                                    <select class="form-control" id="questionType">
+                                        <option value="技术面试">技术面试</option>
+                                        <option value="综合面试">综合面试</option>
+                                        <option value="行为面试">行为面试</option>
+                                        <option value="全面面试" selected>全面面试</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="questionCount" class="form-label">题目数量</label>
+                                    <select class="form-control" id="questionCount">
+                                        <option value="5">5题</option>
+                                        <option value="10" selected>10题</option>
+                                        <option value="15">15题</option>
+                                        <option value="20">20题</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="difficulty" class="form-label">难度等级</label>
+                                <select class="form-control" id="difficulty">
+                                    <option value="初级">初级</option>
+                                    <option value="中级" selected>中级</option>
+                                    <option value="高级">高级</option>
+                                    <option value="混合">混合难度</option>
+                                </select>
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-question-circle"></i> 生成面试题
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="mt-4" id="questionsResult" style="display: none;">
+                            <h6>生成的面试题：</h6>
+                            <div id="questionsList"></div>
+                            <div class="text-center mt-3">
+                                <div class="alert alert-success">
+                                    <h6>🎉 招聘流程已完成！</h6>
+                                    <p class="mb-0">您已成功完成智能招聘的全部流程，包括JD生成、人才检索、面试预约和面试题准备。</p>
+                                </div>
+                                <button type="button" class="btn btn-success btn-lg me-2" onclick="completeProcess()">
+                                    <i class="bi bi-check-circle"></i> 完成招聘流程
+                                </button>
+                                <button type="button" class="btn btn-outline-primary me-2" onclick="restartProcess()">
+                                    <i class="bi bi-arrow-clockwise"></i> 重新开始
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="goToHome()">
+                                    <i class="bi bi-house"></i> 返回首页
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- 加载状态 -->
+                    <div class="mt-4" id="loadingArea" style="display: none;">
+                        <div class="alert alert-info text-center">
+                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            <span id="loadingText">正在处理，请稍候...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery -->
+<script src="./js/jquery-3.7.1.min.js"></script>
+
+<!-- Bootstrap JS -->
+<script src="./js/bootstrap.bundle.min.js"></script>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://registry.npmmirror.com/bootstrap-icons/1.10.0/files/font/bootstrap-icons.css">
+
+<script>
+let currentStep = 1;
+let selectedCandidates = [];
+let generatedJobDescription = ''; // 存储生成的职位描述
+
+$(document).ready(function() {
+    // 设置默认日期为明天
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    $('#interviewDate').val(tomorrow.toISOString().split('T')[0]);
+    
+    // 设置默认时间
+    $('#interviewTime').val('14:00');
+    
+    // 第一步：生成JD
+    $('#jdForm').on('submit', function(e) {
+        e.preventDefault();
+        generateJD();
+    });
+    
+    // 第二步：搜索人才
+    $('#searchForm').on('submit', function(e) {
+        e.preventDefault();
+        searchCandidates();
+    });
+    
+    // 第三步：预约面试
+    $('#interviewForm').on('submit', function(e) {
+        e.preventDefault();
+        scheduleInterview();
+    });
+    
+    // 第四步：生成面试题
+    $('#questionsForm').on('submit', function(e) {
+        e.preventDefault();
+        generateQuestions();
+    });
+    
+});
+
+// 生成JD
+function generateJD() {
+    showLoading('正在生成职位描述...');
+    
+    const jobRequirement = $('#jobRequirement').val().trim();
+    
+    if (!jobRequirement) {
+        hideLoading();
+        alert('请输入职位需求描述');
+        return;
+    }
+    
+    // 调用后端API生成职位描述
+    $.ajax({
+        url: '/difyagent/ai/generate-jd',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            jobRequirement: jobRequirement
+        }),
+        success: function(response) {
+            hideLoading();
+            
+            try {
+                const result = typeof response === 'string' ? JSON.parse(response) : response;
+                
+                if (result.success) {
+                    // 保存生成的职位描述供后续使用
+                    generatedJobDescription = result.result;
+                    
+                    // 显示AI生成的职位描述
+                    let jdContent = result.result;
+                    
+                    // 如果返回的是纯文本，进行简单格式化
+                    if (!jdContent.includes('<')) {
+                        jdContent = jdContent.replace(/\n/g, '<br>');
+                    }
+                    
+                    // 添加AI分析信息
+                    jdContent += `
+                        <hr class="my-4">
+                        <h6 class="text-primary">AI分析：</h6>
+                        <p class="text-muted">基于您的输入：“${jobRequirement.substring(0, 100)}${jobRequirement.length > 100 ? '...' : ''}“，AI智能生成了上述职位描述。</p>
+                    `;
+                    
+                    $('#jdContent').html(jdContent);
+                    $('#jdResult').show();
+                    
+                    // 自动生成搜索关键词（从输入中提取）
+                    const keywords = extractKeywords(jobRequirement);
+                    $('#searchKeywords').val(keywords);
+                    
+                } else {
+                    alert('职位描述生成失败: ' + (result.error || '未知错误'));
+                }
+            } catch (e) {
+                console.error('解析响应失败:', e);
+                alert('响应解析失败');
+            }
+        },
+        error: function(xhr, status, error) {
+            hideLoading();
+            console.error('职位描述生成失败:', error);
+            alert('职位描述生成失败: ' + error);
+        }
+    });
+}
+
+// 从文本中提取关键词
+function extractKeywords(text) {
+    const commonTechKeywords = ['Java', 'Spring', 'Boot', 'MySQL', 'Redis', 'Vue', 'React', 'Node', 'Python', 'Docker', 'Kubernetes'];
+    const foundKeywords = [];
+    
+    commonTechKeywords.forEach(keyword => {
+        if (text.toLowerCase().includes(keyword.toLowerCase())) {
+            foundKeywords.push(keyword);
+        }
+    });
+    
+    return foundKeywords.length > 0 ? foundKeywords.join(' ') : 'Java Spring Boot MySQL';
+}
+
+// 搜索候选人
+function searchCandidates() {
+    showLoading('正在搜索人才库...');
+    
+    setTimeout(() => {
+        hideLoading();
+        
+        // 模拟候选人数据
+        const candidates = [
+            {
+                id: 1,
+                name: '张三',
+                age: 28,
+                experience: '5年',
+                skills: 'Java, Spring Boot, MySQL, Redis',
+                education: '本科',
+                company: '阿里巴巴',
+                score: 92
+            },
+            {
+                id: 2,
+                name: '李四',
+                age: 26,
+                experience: '3年',
+                skills: 'Java, Vue.js, MySQL, Docker',
+                education: '硕士',
+                company: '腾讯',
+                score: 88
+            },
+            {
+                id: 3,
+                name: '王五',
+                age: 30,
+                experience: '7年',
+                skills: 'Java, Spring Cloud, PostgreSQL, Kubernetes',
+                education: '本科',
+                company: '字节跳动',
+                score: 95
+            }
+        ];
+        
+        let candidateHTML = '';
+        candidates.forEach(candidate => {
+            candidateHTML += `
+                <div class="candidate-card" data-id="${candidate.id}">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h6>${candidate.name} (${candidate.age}岁)</h6>
+                            <p class="mb-1"><strong>工作经验：</strong>${candidate.experience}</p>
+                            <p class="mb-1"><strong>技能：</strong>${candidate.skills}</p>
+                            <p class="mb-1"><strong>学历：</strong>${candidate.education}</p>
+                            <p class="mb-0"><strong>当前公司：</strong>${candidate.company}</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="badge bg-primary fs-6 mb-2">匹配度: ${candidate.score}%</div>
+                            <div>
+                                <input type="checkbox" class="form-check-input candidate-checkbox" value="${candidate.id}">
+                                <label class="form-check-label">选择</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        $('#candidateList').html(candidateHTML);
+        $('#searchResult').show();
+        
+        // 候选人选择事件
+        $('.candidate-checkbox').on('change', function() {
+            const candidateCard = $(this).closest('.candidate-card');
+            if ($(this).is(':checked')) {
+                candidateCard.addClass('selected');
+            } else {
+                candidateCard.removeClass('selected');
+            }
+            
+            // 检查是否有选中的候选人
+            if ($('.candidate-checkbox:checked').length > 0) {
+                $('#selectCandidatesBtn').prop('disabled', false);
+            } else {
+                $('#selectCandidatesBtn').prop('disabled', true);
+            }
+        });
+    }, 2000);
+}
+
+// 预约面试
+function scheduleInterview() {
+    showLoading('正在预约面试...');
+    
+    // 获取选中的候选人
+    selectedCandidates = [];
+    $('.candidate-checkbox:checked').each(function() {
+        const candidateId = $(this).val();
+        const candidateCard = $(this).closest('.candidate-card');
+        const candidateName = candidateCard.find('h6').text().split(' ')[0];
+        selectedCandidates.push({
+            id: candidateId,
+            name: candidateName
+        });
+    });
+    
+    setTimeout(() => {
+        hideLoading();
+        
+        const interviewData = {
+            date: $('#interviewDate').val(),
+            time: $('#interviewTime').val(),
+            interviewer: $('#interviewer').val(),
+            type: $('#interviewType').val(),
+            location: $('#interviewLocation').val()
+        };
+        
+        let detailsHTML = `
+            <p><strong>面试时间：</strong>${interviewData.date} ${interviewData.time}</p>
+            <p><strong>面试官：</strong>${interviewData.interviewer}</p>
+            <p><strong>面试方式：</strong>${interviewData.type}</p>
+            <p><strong>面试地点：</strong>${interviewData.location}</p>
+            <p><strong>候选人：</strong>${selectedCandidates.map(c => c.name).join(', ')}</p>
+        `;
+        
+        $('#interviewDetails').html(detailsHTML);
+        $('#interviewScheduled').show();
+    }, 1500);
+}
+
+// 生成面试题
+function generateQuestions() {
+    showLoading('正在生成面试题...');
+    
+    // 检查是否有生成的职位描述
+    if (!generatedJobDescription) {
+        hideLoading();
+        alert('请先完成第一步生成职位描述');
+        return;
+    }
+    
+    // 获取表单数据
+    const questionType = $('#questionType').val() || '全面面试';
+    const questionCount = parseInt($('#questionCount').val()) || 10;
+    const difficulty = $('#difficulty').val() || '中级';
+    
+    // 调用后端API生成面试题
+    $.ajax({
+        url: '/difyagent/ai/generate-interview-questions',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            jobDescription: generatedJobDescription,
+            questionType: questionType,
+            questionCount: questionCount,
+            difficulty: difficulty
+        }),
+        success: function(response) {
+            hideLoading();
+            
+            try {
+                const result = typeof response === 'string' ? JSON.parse(response) : response;
+                
+                if (result.success) {
+                    // 处理AI生成的面试题
+                    let questionsContent = result.result;
+                    
+                    // 如果返回的是纯文本，进行格式化
+                    if (!questionsContent.includes('<')) {
+                        questionsContent = formatInterviewQuestions(questionsContent);
+                    }
+                    
+                    $('#questionsList').html(questionsContent);
+                    $('#questionsResult').show();
+                    
+                    // 标记第4步为完成
+                    $('.step[data-step="4"]').addClass('completed').removeClass('active');
+                    
+                } else {
+                    alert('面试题生成失败: ' + (result.error || '未知错误'));
+                }
+            } catch (e) {
+                console.error('解析响应失败:', e);
+                alert('响应解析失败');
+            }
+        },
+        error: function(xhr, status, error) {
+            hideLoading();
+            console.error('面试题生成失败:', error);
+            alert('面试题生成失败: ' + error);
+        }
+    });
+}
+
+// 格式化面试题显示
+function formatInterviewQuestions(text) {
+    let formattedHTML = '';
+    const lines = text.split('\n');
+    let questionIndex = 1;
+    
+    lines.forEach(line => {
+        line = line.trim();
+        if (!line) return;
+        
+        // 检测问题类型和问题格式
+        if (line.includes('问题类型') || line.includes('类型')) {
+            const typeMatch = line.match(/[：:](.+)/); 
+            const questionType = typeMatch ? typeMatch[1].trim() : '一般问题';
+            
+            formattedHTML += `
+                <div class="interview-question">
+                    <div class="badge bg-secondary mb-2">${questionType}</div>
+            `;
+        } else if (line.includes('问题') && line.includes('：')) {
+            const questionMatch = line.match(/问题[：:](.+)/);
+            const question = questionMatch ? questionMatch[1].trim() : line;
+            
+            formattedHTML += `
+                    <h6>问题 ${questionIndex}:</h6>
+                    <p>${question}</p>
+                </div>
+            `;
+            questionIndex++;
+        } else if (line.match(/^\d+\./)) {
+            // 处理1. 2. 3. 格式的问题
+            const questionText = line.replace(/^\d+\.\s*/, '');
+            formattedHTML += `
+                <div class="interview-question">
+                    <div class="badge bg-secondary mb-2">面试问题</div>
+                    <h6>问题 ${questionIndex}:</h6>
+                    <p>${questionText}</p>
+                </div>
+            `;
+            questionIndex++;
+        }
+    });
+    
+    // 如果没有格式化成功，直接返回原始文本
+    if (!formattedHTML) {
+        formattedHTML = `
+            <div class="interview-question">
+                <div class="badge bg-secondary mb-2">AI生成的面试题</div>
+                <div>${text.replace(/\n/g, '<br>')}</div>
+            </div>
+        `;
+    }
+    
+    return formattedHTML;
+}
+
+// 完成招聘流程
+function completeProcess() {
+    // 标记第4步为完成
+    $('.step[data-step="4"]').addClass('completed').removeClass('active');
+    
+    // 显示完成提示
+    alert('🎉 招聘流程已成功完成！您可以开始新的招聘流程或返回首页。');
+}
+
+// 步骤导航
+function nextStep(step) {
+    // 标记当前步骤为完成
+    $(`.step[data-step="${currentStep}"]`).addClass('completed').removeClass('active');
+    
+    // 隐藏当前步骤内容
+    $(`.step-content.active`).removeClass('active');
+    
+    // 激活下一步
+    currentStep = step;
+    $(`.step[data-step="${step}"]`).addClass('active');
+    $(`#step${step}`).addClass('active');
+}
+
+function showLoading(text) {
+    $('#loadingText').text(text);
+    $('#loadingArea').show();
+}
+
+function hideLoading() {
+    $('#loadingArea').hide();
+}
+
+function restartProcess() {
+    // 重置所有状态
+    currentStep = 1;
+    selectedCandidates = [];
+    generatedJobDescription = ''; // 清空生成的职位描述
+    
+    // 重置步骤指示器
+    $('.step').removeClass('active completed');
+    $('.step[data-step="1"]').addClass('active');
+    
+    // 重置内容显示
+    $('.step-content').removeClass('active');
+    $('#step1').addClass('active');
+    
+    // 清空表单和结果
+    $('form')[0].reset();
+    $('#jdResult, #searchResult, #interviewScheduled, #questionsResult').hide();
+    
+    // 重置日期时间
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    $('#interviewDate').val(tomorrow.toISOString().split('T')[0]);
+    $('#interviewTime').val('14:00');
+}
+
+function goToHome() {
+    window.location.href = 'index.html';
+}
+</script>
+<script src="./js/brand.js"></script>
+
+</body>
+</html>

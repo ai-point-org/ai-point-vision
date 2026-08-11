@@ -1,0 +1,88 @@
+/* AI Point Vision 统一品牌样式 */
+
+.apv-brand-header {
+    background: linear-gradient(135deg, #0d6efd 0%, #6610f2 55%, #0dcaf0 100%);
+    color: #fff;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 2px 12px rgba(13, 110, 253, 0.25);
+}
+
+.apv-brand-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.apv-brand-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+}
+
+.apv-brand-cn {
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+}
+
+.apv-brand-sep {
+    margin: 0 0.35rem;
+    opacity: 0.85;
+    font-weight: 400;
+}
+
+.apv-brand-en {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-weight: 600;
+}
+
+.apv-brand-tagline {
+    margin: 0.45rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    opacity: 0.95;
+    font-weight: 400;
+}
+
+.apv-brand-footer {
+    margin-top: 2rem;
+    padding: 0.85rem 1.25rem;
+    background: #f8f9fa;
+    border-top: 1px solid #e9ecef;
+    color: #6c757d;
+    font-size: 0.82rem;
+    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+}
+
+.apv-brand-footer .apv-brand-author {
+    color: #495057;
+}
+
+.apv-brand-footer .apv-brand-author::before {
+    content: '|';
+    margin-right: 1.25rem;
+    color: #dee2e6;
+}
+
+@media (max-width: 576px) {
+    .apv-brand-title {
+        font-size: 1.1rem;
+    }
+
+    .apv-brand-tagline {
+        font-size: 0.78rem;
+    }
+
+    .apv-brand-footer {
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .apv-brand-footer .apv-brand-author::before {
+        display: none;
+    }
+}

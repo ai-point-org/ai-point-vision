@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Point Vision | 智能录入</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="./css/bootstrap.min.css" rel="stylesheet">
+    <link href="./css/brand.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title text-center">智能录入</h3>
+                </div>
+                <div class="card-body">
+                    <form id="uploadForm">
+                        <!-- 文件上传组件 -->
+                        <div class="mb-3">
+                            <label for="fileInput" class="form-label">选择文件</label>
+                            <input type="file" class="form-control" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png">
+                            <div class="form-text">支持 PDF、Word、Excel</div>
+                        </div>
+
+                        <!-- 文本输入框 -->
+                        <!-- 甲方单独一行 -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <label for="partyAInput" class="form-label">甲方</label>
+                            </div>
+                            <div class="col-md-9">
+                                <input type="text" class="form-control" id="partyAInput" placeholder="请输入甲方名称">
+                            </div>
+                        </div>
+                        
+                        <!-- 乙方单独一行 -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <label for="partyBInput" class="form-label">乙方</label>
+                            </div>
+                            <div class="col-md-9">
+                                <input type="text" class="form-control" id="partyBInput" placeholder="请输入乙方名称">
+                            </div>
+                        </div>
+                        
+                        <!-- 合同含税金额单独一行 -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <label for="contractAmountInput" class="form-label">合同含税金额</label>
+                            </div>
+                            <div class="col-md-9">
+                                <input type="number" class="form-control" id="contractAmountInput" step="0.01" placeholder="0.00">
+                            </div>
+                        </div>
+
+                        <!-- 合同不含税金额单独一行 -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <label for="contractAmountExclTaxInput" class="form-label">合同不含税金额</label>
+                            </div>
+                            <div class="col-md-9">
+                                <input type="number" class="form-control" id="contractAmountExclTaxInput" step="0.01" placeholder="0.00">
+                            </div>
+                        </div>
+
+                        <!-- 按钮组 -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-cpu"></i> 智能录入
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-lg" id="clearBtn">
+                                <i class="bi bi-trash"></i> 清空
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" onclick="goToHome()">
+                                <i class="bi bi-house"></i> 返回首页
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 结果显示区域 -->
+                    <div class="mt-4" id="resultArea" style="display: none;">
+                        <div class="alert alert-success">
+                            <div id="resultContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery -->
+<script src="./js/jquery-3.7.1.min.js"></script>
+
+<!-- Bootstrap JS -->
+<script src="./js/bootstrap.bundle.min.js"></script>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://registry.npmmirror.com/bootstrap-icons/1.10.0/files/font/bootstrap-icons.css">
+
+<script>
+    // 返回首页函数
+    function goToHome() {
+        window.location.href = 'index.html';
+    }
+</script>
+
+<script src="js/entry.js"></script>
+<script src="./js/brand.js"></script>
+
+</body>
+</html>

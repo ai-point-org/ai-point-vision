@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Point Vision | AI能力测试</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="./css/bootstrap.min.css" rel="stylesheet">
+    <link href="./css/brand.css" rel="stylesheet">
+</head>
+<style>
+    .function-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+        min-height: 220px;
+    }
+
+    .function-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.15) !important;
+    }
+
+    .card-body {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    body {
+        font-family: 'Microsoft YaHei', Arial, sans-serif;
+    }
+
+    .display-4 {
+        font-weight: 700;
+    }
+
+    /* 每行5个卡片的自定义列 */
+    .col-5-cards {
+        flex: 0 0 auto;
+        width: 20%;
+        padding: 0 8px;
+    }
+
+    .btn-lg {
+        padding: 7px 14px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-lg:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .card-icon {
+        font-size: 2.5rem;
+    }
+
+    .card-title-sm {
+        font-size: 1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .card-text-sm {
+        font-size: 0.82rem;
+        margin-bottom: 0.6rem;
+    }
+
+    @media (max-width: 1400px) {
+        .col-5-cards {
+            width: 25%;
+        }
+    }
+
+    @media (max-width: 992px) {
+        .col-5-cards {
+            width: 33.333%;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .display-4 {
+            font-size: 2.5rem;
+        }
+
+        .function-card {
+            min-height: 200px;
+        }
+
+        .col-5-cards {
+            width: 50%;
+        }
+    }
+</style>
+<body class="bg-light">
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center mb-5">
+                <p class="lead text-muted">选择您需要使用的功能</p>
+            </div>
+
+            <div class="row g-3 justify-content-start">
+                <!-- 智能识别功能 -->
+                <div class="col-5-cards">
+                    <div class="card h-100 shadow function-card border-0">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="bi bi-search text-primary card-icon"></i>
+                            </div>
+                            <h4 class="card-title card-title-sm">智能文件识别</h4>
+                            <p class="card-text text-muted card-text-sm">
+                                上传文档文件，智能识别内容并进行校验，支持PDF、Word格式。
+                            </p>
+                            <button type="button" class="btn btn-primary btn-lg px-3" onclick="goToPage('smart-valid.html')">
+                                <i class="bi bi-search"></i> 智能文件识别
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 智能录入功能 -->
+                <div class="col-5-cards">
+                    <div class="card h-100 shadow function-card border-0">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="bi bi-robot text-success card-icon"></i>
+                            </div>
+                            <h4 class="card-title card-title-sm">智能录入</h4>
+                            <p class="card-text text-muted card-text-sm">
+                                智能识别合同信息并自动录入系统，例如甲方、乙方、合同金额等信息。
+                            </p>
+                            <button type="button" class="btn btn-success btn-lg px-3" onclick="goToPage('smart-entry.html')">
+                                <i class="bi bi-robot"></i> 智能录入
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 智能图片识别功能 -->
+                <div class="col-5-cards">
+                    <div class="card h-100 shadow function-card border-0">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="bi bi-image text-danger card-icon"></i>
+                            </div>
+                            <h4 class="card-title card-title-sm">智能图片识别</h4>
+                            <p class="card-text text-muted card-text-sm">
+                                上传图片进行智能识别和分析，提取图片中的文字、物体、场景等信息。
+                            </p>
+                            <button type="button" class="btn btn-danger btn-lg px-3" onclick="goToPage('smart-image.html')">
+                                <i class="bi bi-image"></i> 智能图片识别
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据分析功能 -->
+                <div class="col-5-cards">
+                    <div class="card h-100 shadow function-card border-0">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="bi bi-graph-up text-info card-icon"></i>
+                            </div>
+                            <h4 class="card-title card-title-sm">智能问数</h4>
+                            <p class="card-text text-muted card-text-sm">
+                                只需输入问题，系统即刻解析您的数据需求，自动生成图表与结论
+                            </p>
+                            <button type="button" class="btn btn-info btn-lg px-3" onclick="goToPage('smart-bi.html')">
+                                <i class="bi bi-graph-up"></i> 智能问数
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 智能生成文本 -->
+                <div class="col-5-cards">
+                    <div class="card h-100 shadow function-card border-0">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="bi bi-files text-warning card-icon"></i>
+                            </div>
+                            <h4 class="card-title card-title-sm">智能文生文</h4>
+                            <p class="card-text text-muted card-text-sm">
+                                根据输入的文本，自动生成规范化的内容
+                            </p>
+                            <button type="button" class="btn btn-warning btn-lg px-3" onclick="goToPage('smart-recruitment.html')">
+                                <i class="bi bi-files"></i> 智能文生文
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery -->
+<script src="./js/jquery-3.7.1.min.js"></script>
+
+<!-- Bootstrap JS -->
+<script src="./js/bootstrap.bundle.min.js"></script>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://registry.npmmirror.com/bootstrap-icons/1.10.0/files/font/bootstrap-icons.css">
+
+<script>
+    // 页面跳转函数
+    function goToPage(pageName) {
+        window.open(pageName, '_blank');
+    }
+
+    // 鼠标悬停效果
+    $(document).ready(function() {
+        $('.function-card').hover(
+            function() {
+                $(this).addClass('shadow-lg').removeClass('shadow-sm');
+            },
+            function() {
+                $(this).addClass('shadow-sm').removeClass('shadow-lg');
+            }
+        );
+    });
+</script>
+
+<style>
+    .bi {
+        display: inline-block;
+    }
+</style>
+
+<script src="./js/brand.js"></script>
+</body>
+</html>

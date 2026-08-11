@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Point Vision | 智能问数</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="./css/bootstrap.min.css" rel="stylesheet">
+    <link href="./css/brand.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title text-center">智能问数</h3>
+                    <p class="text-center text-muted mb-0">智能问答系统，基于数据内容回答您的问题</p>
+                </div>
+                <div class="card-body">
+                    <form id="biForm">
+                        <!-- 文本输入框 -->
+                        <div class="mb-3">
+                            <label for="queryInput" class="form-label">请输入您的问题</label>
+                            <textarea class="form-control" id="queryInput" rows="4" 
+                                placeholder="例如：请分析本月的销售数据趋势...">按照合同类别统计合同的金额</textarea>
+                            <div class="form-text">您可以询问关于数据分析、统计等相关问题</div>
+                        </div>
+
+                        <!-- 按钮组 -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-search"></i> 智能问数
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-lg" id="clearBtn">
+                                <i class="bi bi-trash"></i> 清空
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" onclick="goToHome()">
+                                <i class="bi bi-house"></i> 返回首页
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 结果显示区域 -->
+                    <div class="mt-4" id="resultArea" style="display: none;">
+                        <div class="alert alert-success">
+                            <h6>问答结果：</h6>
+                            <div id="resultContent"></div>
+                        </div>
+                    </div>
+
+                    <!-- 加载状态 -->
+                    <div class="mt-4" id="loadingArea" style="display: none;">
+                        <div class="alert alert-info text-center">
+                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            正在处理您的问题，请稍候...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery -->
+<script src="./js/jquery-3.7.1.min.js"></script>
+
+<!-- Bootstrap JS -->
+<script src="./js/bootstrap.bundle.min.js"></script>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://registry.npmmirror.com/bootstrap-icons/1.10.0/files/font/bootstrap-icons.css">
+
+<script>
+$(document).ready(function() {
+    // 表单提交处理
+    $('#biForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const query = $('#queryInput').val().trim();
+        
+        if (!query) {
+            alert('请输入您的问题');
+            return;
+        }
+        
+        // 显示加载状态
+        $('#loadingArea').show();
+        $('#resultArea').hide();
+        $('#resultContent').html(''); // 清空之前的内容
+        
+        // 使用fetch API接收流式响应
+        fetch('/difyagent/ai/bi-query', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                query: query
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('网络响应失败');
+            }
+            
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            let fullAnswer = ''; // 累积完整答案
+            
+            // 显示结果区域，隐藏加载状态
+            $('#loadingArea').hide();
+            $('#resultArea').show();
+            
+            function readStream() {
+                reader.read().then(({ done, value }) => {
+                    if (done) {
+                        console.log('流式响应结束');
+                        // 最终处理完整答案
+                        if (fullAnswer) {
+                            let processedResult = processApiResult(fullAnswer);
+                            $('#resultContent').html(processedResult);
+                        }
+                        return;
+                    }
+                    
+                    // 解码数据
+                    buffer += decoder.decode(value, { stream: true });
+                    
+                    // 按行分割
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop(); // 保留最后一个不完整的行
+                    
+                    lines.forEach(line => {
+                        if (line.startsWith('data: ')) {
+                            const data = line.substring(6).trim();
+                            
+                            if (data === '[DONE]') {
+                                console.log('接收完成');
+                                return;
+                            }
+                            
+                            if (data) {
+                                try {
+                                    const jsonData = JSON.parse(data);
+                                    console.log('收到数据:', jsonData);
+                                    
+                                    // 根据Dify API文档，流式响应的answer字段包含增量内容
+                                    if (jsonData.event === 'message' || jsonData.event === 'agent_message') {
+                                        if (jsonData.answer) {
+                                            fullAnswer += jsonData.answer;
+                                            // 实时显示累积的答案（简单文本显示）
+                                            $('#resultContent').text(fullAnswer);
+                                        }
+                                    } else if (jsonData.event === 'message_end') {
+                                        // 消息结束，进行最终格式化
+                                        console.log('消息结束，完整答案:', fullAnswer);
+                                        let processedResult = processApiResult(fullAnswer);
+                                        $('#resultContent').html(processedResult);
+                                    } else if (jsonData.error) {
+                                        console.error('错误:', jsonData.error);
+                                        alert('处理失败: ' + jsonData.error);
+                                    }
+                                } catch (e) {
+                                    console.error('解析JSON失败:', e, '原始数据:', data);
+                                }
+                            }
+                        }
+                    });
+                    
+                    // 继续读取
+                    readStream();
+                });
+            }
+            
+            readStream();
+        })
+        .catch(error => {
+            $('#loadingArea').hide();
+            console.error('请求失败:', error);
+            alert('请求失败: ' + error.message);
+        });
+    });
+    
+    // 清空按钮
+    $('#clearBtn').on('click', function() {
+        $('#queryInput').val('');
+        $('#resultArea').hide();
+        $('#loadingArea').hide();
+    });
+});
+
+// 返回首页函数
+function goToHome() {
+    window.location.href = 'index.html';
+}
+
+// 处理API返回结果，过滤SQL语句并格式化显示
+function processApiResult(rawResult) {
+    // 移除SQL代码块（```SQL ... ```）
+    let processed = rawResult.replace(/```SQL[\s\S]*?```/g, '');
+    
+    // 移除单独的SQL语句行
+    processed = processed.replace(/SELECT[\s\S]*?;/g, '');
+    
+    // 处理表格数据
+    let lines = processed.split('\n');
+    let result = '';
+    let inTable = false;
+    
+    for (let i = 0; i < lines.length; i++) {
+        let line = lines[i].trim();
+        
+        // 跳过空行
+        if (!line) continue;
+        
+        // 检测表格开始（包含 | 分隔符的行）
+        if (line.includes('|') && !inTable) {
+            inTable = true;
+            result += '<div class="table-responsive mt-3 mb-3">';
+            result += '<table class="table table-striped table-hover">';
+            
+            // 处理表头
+            let headers = line.split('|').map(h => h.trim()).filter(h => h);
+            result += '<thead class="table-dark"><tr>';
+            headers.forEach(header => {
+                result += `<th>${header}</th>`;
+            });
+            result += '</tr></thead><tbody>';
+            continue;
+        }
+        
+        // 跳过表格分隔行（---- 这种）
+        if (line.includes('----')) {
+            continue;
+        }
+        
+        // 处理表格数据行
+        if (line.includes('|') && inTable) {
+            let cells = line.split('|').map(c => c.trim()).filter(c => c);
+            result += '<tr>';
+            cells.forEach(cell => {
+                // 如果是数字，添加数字格式化
+                if (!isNaN(cell) && cell !== '') {
+                    let num = parseFloat(cell);
+                    if (num > 1000) {
+                        cell = num.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                    }
+                }
+                result += `<td>${cell}</td>`;
+            });
+            result += '</tr>';
+            continue;
+        }
+        
+        // 表格结束
+        if (inTable && !line.includes('|')) {
+            result += '</tbody></table></div>';
+            inTable = false;
+        }
+        
+        // 处理普通文本
+        if (!inTable) {
+            // 检查是否是图片链接
+            if (line.includes('![](') || line.includes('https://')) {
+                // 图片处理
+                let imgMatch = line.match(/!\[\]\((.*?)\)/);
+                if (imgMatch) {
+                    result += `<div class="text-center my-3">
+                        <img src="${imgMatch[1]}" class="img-fluid rounded" style="max-width: 500px;" alt="数据图表">
+                    </div>`;
+                }
+            } else if (line.length > 0) {
+                // 普通文本，添加一些格式化
+                result += `<p class="mb-2">${line}</p>`;
+            }
+        }
+    }
+    
+    // 如果表格没有正常结束，补充结束标签
+    if (inTable) {
+        result += '</tbody></table></div>';
+    }
+    
+    return result;
+}
+</script>
+<script src="./js/brand.js"></script>
+
+</body>
+</html>
